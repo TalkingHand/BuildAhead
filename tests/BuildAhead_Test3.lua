@@ -421,7 +421,7 @@ local function startScenario(i)
         return
     end
     log("scenario", s[1])
-    R.co = coroutine.create(s[2])
+    R.co = coroutine.create(s[2] or function() PZTest.fail("scenario " .. tostring(s[1]) .. ": function is nil (defined below the scenario list?)") end)
 end
 
 Events.OnRenderTick.Add(function()

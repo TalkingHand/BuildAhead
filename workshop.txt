@@ -1,6 +1,6 @@
 version=1
 id=3822552929
-title=[42.22.2] Build Ahead
+title=[42.23.0] Build Ahead
 description=In vanilla you can only place the next construction once the current one is finished and you hold all the materials. Build Ahead lets you plan ahead: every click with the build cursor becomes a [b]planned site[/b], drawn as a ghost, and your character builds the planned sites one after another, nearest first.
 description=
 description=[b]Keep clicking while you are still building, or before you have the materials: the clicks are kept as planned sites instead of being rejected.[/b]

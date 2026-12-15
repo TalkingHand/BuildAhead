@@ -1,5 +1,5 @@
 # BuildAhead: vanilla dependencies (format: _guide/README.md "9. 게임 업데이트 대응")
-# checked: 42.22.2 (pzt live 2026-11-21, parts 1-4: 122+133+20+100 PASS, 1 known FAIL M5 crate ghost delay)
+# checked: 42.23.0 (single player pzt run 131330, combined client _alltest, 2026-12-15: parts 1-5: 122+133+20+100+12 PASS, 1 known FAIL M5 crate ghost delay; static: vanilla diff 42.22.2→42.23.0, precheck). Before: 42.22.2 (pzt live 2026-11-21, parts 1-4: 122+133+20+100 PASS, 1 known FAIL M5 crate ghost delay)
 # Java methods below are also listed in tools/java-calls.json: python -I ../_tools/jcheck.py <jar> tools/java-calls.json
 # (existence only; behaviour is what the assume lines are for)
 #
@@ -116,8 +116,8 @@ data	ban keys = item full types from InputScript possible items	BA:161-175, IN:4
 data	type name strings "ISBuildAction", "ISPathFindAction", "ISWalkToTimedAction", "BuildLogic", "IsoThumpable", "InventoryContainer", "DrainableComboItem"	BA:660,741, UI:19, F:72,230,410
 
 ## Assumptions
-assume	isValid returns false while blockBuild is set; build panel sets blockBuild = not canPerform or craft in progress	BA:13-16,917; ISBuildIsoEntity.lua:436, ISBuildPanel.lua:323-332
-assume	render() sets isWallLike only while drawing the cursor; reset sets false. Mod copies render's property list (42.22 added WINDOW_FRAME_N/W; copied)	BA:535-539; ISBuildIsoEntity.lua:86-90, ISBuildingObject.lua:457
+assume	isValid returns false while blockBuild is set; build panel sets blockBuild = not canPerform or craft in progress	BA:13-16,917; ISBuildIsoEntity.lua:436, ISBuildPanel.lua:323-332 | 42.23.0: isValidPerSquare also refuses while blockBuild (ISBuildIsoEntity.lua:179), and renderFloorGrid asks it: the mod clears blockBuild around renderFloorGrid while planning; ISBuildingObject:onActionComplete (complete and cancel, :303-307) sets blockBuild = not canPerformCurrentRecipe: cleared again on site entities (T5)
+assume	render() sets isWallLike only while drawing the cursor; reset sets false. Mod copies render's property list (42.22 added WINDOW_FRAME_N/W; copied)	BA:535-539; ISBuildIsoEntity.lua:86-90, ISBuildingObject.lua:457 | 42.23.0: render also counts craftRecipe:isWallLike() (Tags WallLike, barricades; ISBuildIsoEntity.lua:90): the mod checks it first (T5 W1)
 assume	new() sets dragNilAfterPlace=true; tryBuild then setDrag(nil)	BA:253-256; ISBuildIsoEntity.lua:911, ISBuildingObject.lua:209
 assume	tryBuild needs self.player (normally set by setDrag, Java, unverified)	BA:252; ISBuildingObject.lua:179
 assume	tryBuild hands a copyTable copy to ISBuildAction (custom fields buildAheadSite/Stand travel with it) and calls startCraftAction before walkTo	BA:727; ISBuildingObject.lua:194-206
@@ -177,7 +177,7 @@ lua-call	getWorld():isValidSquare / getCell():createNewGridSquare(x, y, z, true)
 lua-call	ISInventoryPaneContextMenu.OnNewCraft(item, craftRecipe, playerNum, false)	F queueOpen; client/ISUI/ISInventoryPaneContextMenu.lua:3401 (what a double-click on a pack does, ISInventoryPane.lua:1125-1133)
 lua-call	getScriptManager():getCraftRecipe(name) / FindItem(fullType)	F.packs, queueOpen; ISInventoryPane.lua:1127
 lua-field	ISBuildingObject cursor: square, isLeftDown, build, nSprite, north, spriteCache, objectInfo:getScript():getOnIsValid()	BA dragTo/renderDrag/dragKind; ISBuildingObject.lua:97-178, ISBuildIsoEntity.lua:186,832
-event	Events.OnDoTileBuilding2 (vanilla registers DoTileBuilding; the mod does not add a handler)	ISBuildingObject.lua:740
+event	Events.OnDoTileBuilding_Keyboard / OnDoTileBuilding_Joypad (42.23.0, was OnDoTileBuilding2; vanilla registers DoTileBuilding; the mod does not add a handler)	ISBuildingObject.lua:757
 sandbox	BuildAhead.FetchRange (integer 5-60, default 40), BuildAhead.OpenPacks (boolean, true), BuildAhead.DragBuild (boolean, true)	own options, media/sandbox-options.txt; read on OnGameStart (BuildAhead.applySandbox)
 data	recipe OpenBox100: input Base.NailsBox / Base.ScrewsBox, output item 100 Base.Nails / Base.Screws (mapper)	F.PACKS; scripts/generated/recipes/recipes_packing.txt:221-242; items' DoubleClickRecipe = OpenBox100 (items/normal.txt:3429,3468). Checked at load: a missing recipe or item leaves that pack out (log line)
 data	not used: cartons (OpenCarton12 gives 12 boxes, two recipes), drainable packs (DuctTapeBox/AdhesiveTapeBox, UnpackBox12: amounts are uses)	F.PACKS comment

@@ -947,6 +947,9 @@ local function isWallLike(e)
     if e.isWallLike then return true end
     if e.buildAheadWallLike ~= nil then return e.buildAheadWallLike end
     local ok, yes = pcall(function()
+        -- 42.23.0: the recipe's WallLike tag counts first (barricades: entity_barricade_*.txt)
+        local r = e.craftRecipe
+        if r and r.isWallLike and r:isWallLike() then return true end
         local face = e:getFace()
         for xx = 0, face:getWidth() - 1 do
             for yy = 0, face:getHeight() - 1 do
@@ -972,6 +975,7 @@ local function isWallLike(e)
     if e.buildAheadWallLike then e.isWallLike = true end
     return e.buildAheadWallLike
 end
+BuildAhead.isWallLike = isWallLike
 
 -- the steps one fetched item counts for when a stand square is chosen: a square
 -- with the materials in its 3x3 wins over a nearer one without them
@@ -1695,6 +1699,34 @@ local function hookCursor()
         end
         return valid
     end
+    -- 42.23.0: isValidPerSquare also refuses while blockBuild is set, and render's floor grid asks it per
+    -- square; planning ignores missing materials, so draw the grid as cursorValid judges the site
+    local origGrid = ISBuildIsoEntity.renderFloorGrid
+    if origGrid then
+        function ISBuildIsoEntity:renderFloorGrid(...)
+            if self.blockBuild and plansSites(self) and hasSkills(self.character, cursorRecipe(self)) then
+                self.blockBuild = false
+                local ok, err = pcall(origGrid, self, ...)
+                self.blockBuild = true
+                if not ok then log("floor grid error", err) end
+                return
+            end
+            return origGrid(self, ...)
+        end
+    end
+
+    -- 42.23.0: onActionComplete (also the build action's onCancel) sets blockBuild = not canPerformCurrentRecipe.
+    -- A scheduler site entity is cached and tried again after a cancel, and fetches its own materials first,
+    -- so that flag would refuse the retry: clear it on site entities only (the player's cursor keeps vanilla).
+    local origComplete = ISBuildIsoEntity.onActionComplete
+    if origComplete then
+        function ISBuildIsoEntity:onActionComplete(...)
+            local r = origComplete(self, ...)
+            if self.buildAheadSite then self.blockBuild = false end
+            return r
+        end
+    end
+
     function ISBuildIsoEntity:isValid(square, ...)
         local d = self.buildAheadDrag
         if d and square and square:getX() == d.sx and square:getY() == d.sy and square:getZ() == d.z
